@@ -89,11 +89,10 @@ echo "------------ libprotobuf,protobuf installed--------------"
 
 cd $CURRENT_DIR
 
-if [ "$build_type" == "cuda" ]; then
-    # -----------------------------------------------------------------------------
-    # Build OpenBLAS 0.3.33 from source (CUDA build only)
-    # -----------------------------------------------------------------------------
-    echo " --------------------------------- OpenBLAS Installing --------------------------------- "
+# -----------------------------------------------------------------------------
+# Build OpenBLAS 0.3.33 from source
+# -----------------------------------------------------------------------------
+echo " --------------------------------- OpenBLAS Installing --------------------------------- "
 
     OPENBLAS_VERSION="0.3.33"
     OPENBLAS_PREFIX="${CURRENT_DIR}/local/openblas"
@@ -131,13 +130,13 @@ if [ "$build_type" == "cuda" ]; then
     export PKG_CONFIG_PATH="${OPENBLAS_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH}"
     export LD_LIBRARY_PATH="${OPENBLAS_PREFIX}/lib:${OPENBLAS_PREFIX}/lib64:${LD_LIBRARY_PATH}"
 
-    cd $CURRENT_DIR
-    echo " --------------------------------- OpenBLAS Successfully Installed --------------------------------- "
+cd $CURRENT_DIR
+echo " --------------------------------- OpenBLAS Successfully Installed --------------------------------- "
 
-    # -----------------------------------------------------------------------------
-    # Build numpy 2.5.0 from source against OpenBLAS 0.3.33 (CUDA build only)
-    # -----------------------------------------------------------------------------
-    echo " --------------------------------- Numpy Installing --------------------------------- "
+# -----------------------------------------------------------------------------
+# Build numpy 2.5.0 from source against OpenBLAS 0.3.33
+# -----------------------------------------------------------------------------
+echo " --------------------------------- Numpy Installing --------------------------------- "
 
     git clone -b v2.5.0 https://github.com/numpy/numpy
     cd numpy
@@ -159,47 +158,35 @@ if [ "$build_type" == "cuda" ]; then
     NUMPY_WHL=$(ls dist/numpy-2.5.0-cp3*.whl | head -1)
     python3.14 -m pip install "${NUMPY_WHL}"
 
-    cd $CURRENT_DIR
-    python3.14 -c "import numpy; print(f'NumPy version: {numpy.__version__}')"
-    echo " --------------------------------- Numpy Successfully Installed --------------------------------- "
+cd $CURRENT_DIR
+python3.14 -c "import numpy; print(f'NumPy version: {numpy.__version__}')"
+echo " --------------------------------- Numpy Successfully Installed --------------------------------- "
 
-    # -----------------------------------------------------------------------------
-    # Build scipy 1.18.0 from source against OpenBLAS 0.3.33 (CUDA build only)
-    # -----------------------------------------------------------------------------
-    echo " --------------------------------- Scipy Installing --------------------------------- "
+# -----------------------------------------------------------------------------
+# Build scipy 1.18.0 from source against OpenBLAS 0.3.33
+# -----------------------------------------------------------------------------
+echo " --------------------------------- Scipy Installing --------------------------------- "
 
-    # Install scipy build tools
-    python3.14 -m pip install beniget==0.4.2.post1 Cython==3.2.0 gast==0.6.0 meson==1.11.1 meson-python==0.19.0 \
-        packaging pybind11 pyproject-metadata pythran==0.18.1 setuptools==75.3.0 \
-        pooch hypothesis highspy array_api_extra array_api_strict ninja "patchelf>=0.11.0"
+# Install scipy build tools
+python3.14 -m pip install beniget==0.4.2.post1 Cython==3.2.0 gast==0.6.0 meson==1.11.1 meson-python==0.19.0 \
+    packaging pybind11 pyproject-metadata pythran==0.18.1 setuptools==75.3.0 \
+    pooch hypothesis highspy array_api_extra array_api_strict ninja "patchelf>=0.11.0"
 
-    git clone https://github.com/scipy/scipy
-    cd scipy
-    git checkout v1.18.0
-    git submodule update --init
+git clone https://github.com/scipy/scipy
+cd scipy
+git checkout v1.18.0
+git submodule update --init
 
-    export OpenBLAS_HOME="${OPENBLAS_PREFIX}"
-    export CXXFLAGS="-ftemplate-depth=2000"
+export OpenBLAS_HOME="${OPENBLAS_PREFIX}"
+export CXXFLAGS="-ftemplate-depth=2000"
 
-    python3.14 -m pip install . --no-build-isolation
+python3.14 -m pip install . --no-build-isolation
 
-    cd $CURRENT_DIR
-    echo " --------------------------------- Scipy Successfully Installed --------------------------------- "
+cd $CURRENT_DIR
+echo " --------------------------------- Scipy Successfully Installed --------------------------------- "
 
-    # Reset CXXFLAGS to pytorch value (overrides scipy's -ftemplate-depth setting)
-    export CXXFLAGS="${CXXFLAGS} -D__STDC_FORMAT_MACROS"
-
-else
-    # -----------------------------------------------------------------------------
-    # CPU build: install numpy and scipy from PyPI
-    # -----------------------------------------------------------------------------
-    echo " --------------------------------- Installing numpy and scipy from PyPI (CPU build) --------------------------------- "
-    python3.14 -m pip install numpy==2.5.0 scipy
-    python3.14 -c "import numpy; print(f'NumPy version: {numpy.__version__}')"
-    echo " --------------------------------- numpy and scipy installed from PyPI --------------------------------- "
-
-    export CXXFLAGS="${CXXFLAGS} -D__STDC_FORMAT_MACROS"
-fi
+# Reset CXXFLAGS to pytorch value (overrides scipy's -ftemplate-depth setting)
+export CXXFLAGS="${CXXFLAGS} -D__STDC_FORMAT_MACROS"
 
 git clone $PACKAGE_URL
 cd $PACKAGE_NAME
@@ -208,7 +195,8 @@ git checkout $PACKAGE_VERSION
 git submodule sync
 git submodule update --init --recursive
 
-wget https://raw.githubusercontent.com/i-wheels-cpd/build-scripts/refs/heads/main/p/pytorch/pytorch_v2.13.0.patch
+#wget https://raw.githubusercontent.com/i-wheels-cpd/build-scripts/refs/heads/main/p/pytorch/pytorch_v2.13.0.patch
+cp /home/pytorch_v2.13.0.patch .
 git apply pytorch_v2.13.0.patch
 
 sed -i 's/return {impl_->list\.begin() + static_cast<typename decltype(impl_->list)::difference_type>(pos)};/return internal_reference_type(impl_->list.begin() + static_cast<std::ptrdiff_t>(pos));/g' aten/src/ATen/core/List_inl.h
@@ -273,43 +261,6 @@ if [ "$build_type" == "cuda" ]; then
   echo "CUDA_HOME set to: ${CUDA_HOME}"
   echo "nvcc location: ${CUDA_HOME}/bin/nvcc"
   ${CUDA_HOME}/bin/nvcc --version
-
-  echo " --------------------------------- cuDNN Setting Up --------------------------------- "
-  python3.14 -m pip install --no-cache-dir nvidia-cudnn-cu13
-
-  SP=$(python3.14 -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
-
-  # Locate header and library inside the pip package (layout differs between wheel versions)
-  CUDNN_HEADER=$(find "${SP}/nvidia" -name cudnn.h 2>/dev/null | head -1)
-  CUDNN_SO=$(find "${SP}/nvidia" -name 'libcudnn.so.9*' 2>/dev/null | head -1)
-
-  if [ -z "${CUDNN_HEADER}" ] || [ -z "${CUDNN_SO}" ]; then
-      echo "ERROR: cuDNN header or library not found under ${SP}/nvidia"
-      echo "       (partial install? check free disk space and reinstall nvidia-cudnn-cu13)"
-      find "${SP}/nvidia" -maxdepth 3 2>/dev/null | head -50 || true
-      exit 1
-  fi
-
-  export CUDNN_INCLUDE_DIR=$(dirname "${CUDNN_HEADER}")
-  export CUDNN_LIB_DIR=$(dirname "${CUDNN_SO}")
-  export CUDNN_ROOT=$(dirname "${CUDNN_LIB_DIR}")
-
-  # The pip wheel ships only libcudnn.so.9; CMake looks for the unversioned name
-  if [ ! -e "${CUDNN_LIB_DIR}/libcudnn.so" ]; then
-      ln -s "$(basename "${CUDNN_SO}")" "${CUDNN_LIB_DIR}/libcudnn.so"
-  fi
-
-  export CUDNN_LIBRARY=${CUDNN_LIB_DIR}/libcudnn.so
-  export CUDNN_INCLUDE_PATH=${CUDNN_INCLUDE_DIR}
-  export CUDNN_LIBRARY_PATH=${CUDNN_LIB_DIR}
-  export LD_LIBRARY_PATH=${CUDNN_LIB_DIR}:${LD_LIBRARY_PATH}
-  export CXXFLAGS="${CXXFLAGS} -I${CUDNN_INCLUDE_DIR}"
-  export LDFLAGS="${LDFLAGS} -L${CUDNN_LIB_DIR}"
-
-  echo "cuDNN header : ${CUDNN_HEADER}"
-  echo "cuDNN library: ${CUDNN_SO}"
-  echo " --------------------------------- cuDNN Ready --------------------------------- "
-
   
   export USE_CUDA=1
   export USE_CUDNN=1
@@ -367,3 +318,4 @@ else
     echo "$PACKAGE_NAME  |  $PACKAGE_URL | $PACKAGE_VERSION | GitHub  | Pass |  Both_Install_and_Test_Success"
     exit 0
 fi
+
