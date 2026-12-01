@@ -225,10 +225,8 @@ git checkout $PACKAGE_VERSION
 git submodule update --init --recursive
 
 #Apply patch
-#wget https://raw.githubusercontent.com/i-wheels-cpd/build-scripts/refs/heads/main/o/onnx/onnx_1.23.0_fix.patch
-#git apply onnx_1.23.0_fix.patch
-
-git apply $CURRENT_DIR/onnx_1.23.0_fix.patch
+wget https://raw.githubusercontent.com/i-wheels-cpd/build-scripts/refs/heads/main/o/onnx/onnx_1.23.0_fix.patch
+git apply onnx_1.23.0_fix.patch
 
 INSTALL_ROOT="${CURRENT_DIR}/install-deps"
 mkdir -p ${INSTALL_ROOT}/onnx
