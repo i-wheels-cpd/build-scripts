@@ -1,0 +1,24 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 05e779663..b8232928a 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -3,7 +3,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+
+ [build-system]
+-requires = ["scikit-build-core>=0.11", "protobuf==6.31.1"]
++requires = ["scikit-build-core>=0.11", "protobuf==6.33.6"]
+ build-backend = "scikit_build_core.build"
+
+ [project]
+@@ -21,8 +21,8 @@ license = "Apache-2.0"
+ # scikit-build-core expects dependencies here rather than in a requirements.txt file
+ requires-python = ">=3.10"
+ dependencies = [
+-    "numpy>=1.23.2",
+-    "protobuf>=6.31.1",
++    "numpy==2.5.0",
++    "protobuf==6.33.6",
+     "typing_extensions>=4.7.1",
+     "ml_dtypes>=0.5.4",
+ ]
