@@ -159,7 +159,7 @@ python3.14 -m pip install --force-reinstall --no-cache-dir \
     "scipy==1.18.0" \
     "cffi>=1.15.1" \
     "pandas<3.0.0" \
-    "pyarrow==25.0.0"
+    "pyarrow==26.0.1"
 
 
 LIGHTGBM_TESTS_DIR="$CURRENT_DIR/LightGBM/tests"
